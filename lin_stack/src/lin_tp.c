@@ -34,6 +34,9 @@ bool lin_tp_on_frame(lin_tp_t *tp, const uint8_t frame[LIN_TP_FRAME_LEN], bool a
     }
     uint8_t type = (uint8_t)(frame[1] >> 4);
     uint8_t low = (uint8_t)(frame[1] & 0x0Fu);
+    if (type == PCI_SF || type == PCI_FF) {
+        tp->tx_active = false;   /* a new message for us: any answer still queued is stale */
+    }
 
     if (type == PCI_SF) {
         if (low == 0u || low > SF_MAX_DATA) {

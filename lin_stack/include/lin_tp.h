@@ -36,7 +36,8 @@ typedef struct {
 } lin_tp_t;
 
 void lin_tp_init(lin_tp_t *tp, uint8_t own_nad);
-/** One received diagnostic frame; true when a whole message is ready. */
+/** One received diagnostic frame; true when a whole message is ready.
+ *  A single or first frame for this node also drops any message still queued for sending. */
 bool lin_tp_on_frame(lin_tp_t *tp, const uint8_t frame[LIN_TP_FRAME_LEN], bool accept_any_nad);
 /** Take the ready message; returns its length (0 if none or it does not fit). */
 size_t lin_tp_take(lin_tp_t *tp, uint8_t *nad, uint8_t *msg, size_t capacity);
