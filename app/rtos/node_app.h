@@ -10,6 +10,7 @@
 #define NODE_APP_H
 
 #include "door_ctrl.h"
+#include "lin_power.h"
 #include "lin_task.h"
 #include "switch_node.h"
 
@@ -23,5 +24,8 @@ bool node_app_take_view(door_view_t *out);
 
 /** Responder: the current fault injection mode, true if it changed since the last call. */
 bool node_app_take_fault(sw_fault_t *out);
+
+/** Both roles: the power state, true if it changed since the last call. */
+bool node_app_take_power(lin_power_state_t *out);
 
 #endif /* NODE_APP_H */

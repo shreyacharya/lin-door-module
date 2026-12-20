@@ -68,8 +68,13 @@ static void monitor_task(void *arg)
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(MONITOR_PERIOD_MS));
+        static const char *const power_names[] = { "awake", "sleep", "waking" };
+        lin_power_state_t power;
+        if (node_app_take_power(&power)) {
+            bsp_log("power: %s", power_names[power]);
+        }
         if (LIN_ROLE_COMMANDER) {
-            led_on = !led_on;
+            led_on = !led_on && power == LIN_PWR_AWAKE;   /* heartbeat off while asleep */
             bsp_led_set(BSP_LED_PURPLE, led_on);
             door_view_t view;
             if (node_app_take_view(&view)) {

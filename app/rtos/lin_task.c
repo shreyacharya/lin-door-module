@@ -97,6 +97,9 @@ static const lin_node_io_t node_io = { node_fill, node_received, node_error, nod
 /* ---- the task ---- */
 static void handle_event(const bsp_lin_event_t *ev)
 {
+    if (ctx.app->activity != NULL) {
+        ctx.app->activity(bsp_millis());
+    }
     if (ev->kind == BSP_LIN_EV_BREAK) {
         lin_node_on_break(&ctx.node, ev->time_us);
     } else {

@@ -18,6 +18,7 @@ typedef struct {
     void (*error)(uint8_t id, lin_error_t err);
     void (*tick)(uint32_t now_ms);   /* every Lin task cycle (about 1 ms); may be NULL */
     bool (*corrupt_checksum)(uint8_t id);   /* fault injection: send this response with a bad checksum; may be NULL */
+    void (*activity)(uint32_t now_ms);      /* any break or byte on the bus (sleep/wake-up); may be NULL */
 } lin_app_t;
 
 typedef struct {
