@@ -17,3 +17,5 @@ function(add_unity_test name)
 endfunction()
 
 add_unity_test(test_lin_pid SOURCES ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_pid.c)
+add_unity_test(test_lin_checksum SOURCES ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_checksum.c)
+add_unity_test(test_lin_timing SOURCES ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_timing.c)
