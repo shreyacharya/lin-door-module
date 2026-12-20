@@ -40,8 +40,9 @@ void lin_task_start(bool commander, const lin_app_t *app);
 /** Copy of the statistics (any task). */
 void lin_task_get_stats(lin_stats_t *out);
 
-/* Schedule control for the commander's application: call only from lin_app_t hooks. */
-void lin_task_run_schedule(const lin_slot_t *slots, uint8_t count);
+/* Schedule control for the commander's application: call only from lin_app_t hooks.
+ * A new table starts at the next slot boundary; repeat=false sends its headers once. */
+void lin_task_run_schedule(const lin_slot_t *slots, uint8_t count, bool repeat);
 void lin_task_stop_schedule(void);
 
 #endif /* LIN_TASK_H */

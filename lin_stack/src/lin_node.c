@@ -122,13 +122,15 @@ void lin_node_init(lin_node_t *n, const lin_frame_def_t *table, uint8_t count, c
     go_idle(n);
 }
 
-void lin_node_on_break(lin_node_t *n, uint32_t now_us)
+bool lin_node_on_break(lin_node_t *n, uint32_t now_us)
 {
+    bool cut = n->state == LIN_NODE_ECHO;   /* our response was still going out */
     go_idle(n);
     n->state = LIN_NODE_WAIT_SYNC;
     n->break_us = now_us;
     /* Until the ID is known, allow the longest frame. */
     n->deadline_us = now_us + lin_frame_max_us(LIN_MAX_DATA, n->bitrate);
+    return cut;
 }
 
 void lin_node_on_byte(lin_node_t *n, uint8_t byte, bool framing_error, uint32_t now_us)

@@ -259,6 +259,24 @@ static void bytes_without_break_ignored(void)
     TEST_ASSERT_TRUE(lin_node_idle(&node));
 }
 
+static void break_while_publishing_reports_cut(void)
+{
+    fake.fill_data[0] = 0x03;
+    feed_header(0x11, 1000);
+    lin_node_on_byte(&node, fake.sent[0], false, 1500);   /* first echo byte back */
+    TEST_ASSERT_TRUE(lin_node_on_break(&node, 2000));      /* rest of our response must be dropped */
+    TEST_ASSERT_EQUAL_INT(0, fake.error_calls);
+}
+
+static void break_while_idle_or_receiving_not_cut(void)
+{
+    TEST_ASSERT_FALSE(lin_node_on_break(&node, 1000));     /* idle */
+    lin_node_on_byte(&node, LIN_SYNC, false, 1000);
+    lin_node_on_byte(&node, lin_pid(0x10), false, 1000);
+    lin_node_on_byte(&node, good_response[0], false, 1500);
+    TEST_ASSERT_FALSE(lin_node_on_break(&node, 2000));     /* subscribing: nothing of ours queued */
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -277,5 +295,7 @@ int main(void)
     RUN_TEST(bad_sync_ignored);
     RUN_TEST(framing_error_in_response);
     RUN_TEST(bytes_without_break_ignored);
+    RUN_TEST(break_while_publishing_reports_cut);
+    RUN_TEST(break_while_idle_or_receiving_not_cut);
     return UNITY_END();
 }
