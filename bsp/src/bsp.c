@@ -9,6 +9,7 @@
 #include "bsp.h"
 #include "bsp_internal.h"
 #include "bsp_system.h"
+#include "bsp_time.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "stm32h7xx_hal.h"
@@ -88,6 +89,7 @@ void bsp_init(void)
     }
     bsp_clock_init();
     bsp_system_init();
+    bsp_time_init();
 #if BOARD_HAS_LOG_UART
     log_uart_init();
 #endif

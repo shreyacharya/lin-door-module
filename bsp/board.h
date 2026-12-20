@@ -32,4 +32,16 @@
 #define BOARD_BUTTON_PORT    GPIOI
 #define BOARD_BUTTON_PIN     GPIO_PIN_8
 
+/* ---- LIN: U16 TLIN1029-Q1 on USART2, connector J10 ------------------------
+ * EN is tied to +3.3 V through R93 (0 ohm): the transceiver is always in normal mode.
+ * RXD has a 10k pull-up. C72 220 pF on LIN (responder value). VSUP = +12 V from J10.
+ * J10 pin order (LIN / GND / +12 V): confirm with a meter before power-up (Task 4 bench step). */
+#define BOARD_LIN_USART       USART2
+#define BOARD_LIN_IRQn        USART2_IRQn
+#define BOARD_LIN_AF          GPIO_AF7_USART2
+#define BOARD_LIN_TX_PORT     GPIOD
+#define BOARD_LIN_TX_PIN      GPIO_PIN_5
+#define BOARD_LIN_RX_PORT     GPIOD
+#define BOARD_LIN_RX_PIN      GPIO_PIN_6
+
 #endif /* BOARD_H */

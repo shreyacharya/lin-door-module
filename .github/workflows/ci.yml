@@ -34,3 +34,5 @@ jobs:
         run: cmake --preset fw && cmake --build --preset fw
       - name: Build the responder
         run: cmake -S . -B build/fw-rsp --preset fw -DLIN_ROLE=RESPONDER && cmake --build build/fw-rsp
+      - name: Build the echo experiment
+        run: cmake -S . -B build/fw-echo --preset fw -DLIN_ECHO_DEMO=ON && cmake --build build/fw-echo

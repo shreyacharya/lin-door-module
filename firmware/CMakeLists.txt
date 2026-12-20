@@ -57,6 +57,8 @@ set(FW lin-door-module-${ROLE_SUFFIX})
 add_executable(${FW}.elf
     ${CMAKE_SOURCE_DIR}/bsp/src/bsp.c
     ${CMAKE_SOURCE_DIR}/bsp/src/bsp_clock.c
+    ${CMAKE_SOURCE_DIR}/bsp/src/bsp_lin.c
+    ${CMAKE_SOURCE_DIR}/bsp/src/bsp_time.c
     ${CMAKE_SOURCE_DIR}/bsp/src/bsp_system.c
     ${CMAKE_SOURCE_DIR}/bsp/src/stm32h7xx_hal_timebase_tim.c
     ${CMAKE_SOURCE_DIR}/bsp/src/stm32h7xx_it.c
@@ -68,7 +70,11 @@ add_executable(${FW}.elf
 target_include_directories(${FW}.elf PRIVATE
     ${CMAKE_SOURCE_DIR}/bsp/include ${CMAKE_SOURCE_DIR}/bsp/src ${CMAKE_SOURCE_DIR}/app/rtos)
 target_compile_options(${FW}.elf PRIVATE -Wall -Wextra -Wshadow)
-target_compile_definitions(${FW}.elf PRIVATE LIN_ROLE_COMMANDER=${ROLE_IS_COMMANDER})
+# ON: Stage 1 experiment, one board: send a frame every 100 ms and log what the UART reads back.
+option(LIN_ECHO_DEMO "Run the transceiver echo experiment instead of the LIN node" OFF)
+target_compile_definitions(${FW}.elf PRIVATE
+    LIN_ROLE_COMMANDER=${ROLE_IS_COMMANDER}
+    LIN_ECHO_DEMO=$<BOOL:${LIN_ECHO_DEMO}>)
 target_link_libraries(${FW}.elf PRIVATE lin_portable vendor)
 target_link_options(${FW}.elf PRIVATE
     -T${CMAKE_SOURCE_DIR}/bsp/stm32h753xi_flash.ld
