@@ -66,6 +66,7 @@ add_executable(${FW}.elf
     ${CMAKE_SOURCE_DIR}/app/rtos/main.c
     ${CMAKE_SOURCE_DIR}/app/rtos/tasks.c
     ${CMAKE_SOURCE_DIR}/app/rtos/lin_task.c
+    ${CMAKE_SOURCE_DIR}/app/rtos/node_app.c
     ${CMAKE_SOURCE_DIR}/app/rtos/rtos_hooks.c
 )
 target_include_directories(${FW}.elf PRIVATE
