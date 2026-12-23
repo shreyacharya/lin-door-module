@@ -20,7 +20,7 @@ gets one (README, bench wiring).
 ```
  MCU USART2 TX (PD5) ──> TXD ┐               ┌── LIN (J10) ── bus
  MCU USART2 RX (PD6) <── RXD ┘  TLIN1029-Q1  └── VSUP (+12 V from J10)
-                         EN ── +3.3 V (R93, 0 Ω): always in normal mode
+                         EN ── +3.3 V (R95, 10 kΩ pull-up): always in normal mode
 ```
 
 - It turns 3.3 V UART levels into the 12 V bus and back.
