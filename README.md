@@ -1,6 +1,6 @@
 # lin-door-module
 
-Learning the **LIN bus** (ISO 17987 / LIN 2.2A) stage by stage on two Fastbit pro boards
+Learning the **LIN bus** (ISO 17987 / LIN 2.2A) stage by stage on two custom boards (STM32H753IIT6)
 (STM32H753IIT6): board 1 is a **door controller** (LIN commander), board 2 a **window
 switch with an ambient light** (LIN responder). The protocol code is plain C11 and is
 unit-tested on the PC; a thin board layer drives USART2 in LIN mode; FreeRTOS runs it.
@@ -11,7 +11,7 @@ New to LIN? Start with [docs/concepts/00-what-is-lin.md](docs/concepts/00-what-i
 
 | Item | Detail |
 |---|---|
-| Boards | 2 × Fastbit pro board, each with its on-board STLINK-V3 (SWD + log on its COM port, UART8 115200 8N1) |
+| Boards | 2 × custom board (STM32H753IIT6), each with its on-board STLINK-V3 (SWD + log on its COM port, UART8 115200 8N1) |
 | LIN transceiver | U16 TLIN1029-Q1 on USART2 (PD5 TX, PD6 RX); EN tied high (always on) |
 | Connector | J10: pin 1 = GND, pin 2 = LIN, pin 3 = +12 V (VSUP) |
 | Supply | 12 V bench supply (9 V also works), current limit about 100 mA, into J10 of both boards |
