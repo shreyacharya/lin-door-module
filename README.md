@@ -13,8 +13,8 @@ New to LIN? Start with [docs/concepts/00-what-is-lin.md](docs/concepts/00-what-i
 |---|---|
 | Boards | 2 × custom board (STM32H753IIT6), each with its on-board STLINK-V3 (SWD + log on its COM port, UART8 115200 8N1) |
 | LIN transceiver | U16 TLIN1029-Q1 on USART2 (PD5 TX, PD6 RX); EN tied high (always on) |
-| Connector | J10: LIN, GND, +12 V (check the pin order with a meter before power-up) |
-| Supply | 12 V bench supply, current limit about 100 mA, into J10 of both boards |
+| Connector | J10: pin 1 = GND, pin 2 = LIN, pin 3 = +12 V (VSUP) |
+| Supply | 12 V bench supply (9 V also works), current limit about 100 mA, into J10 of both boards |
 | Pull-up | 1 kΩ (+ optional series diode) from +12 V to LIN at the commander |
 | Tools | USB logic analyzer with PulseView (LIN decoder) |
 
