@@ -76,6 +76,10 @@ static void monitor_task(void *arg)
         if (LIN_ROLE_COMMANDER) {
             led_on = !led_on && power == LIN_PWR_AWAKE;   /* heartbeat off while asleep */
             bsp_led_set(BSP_LED_PURPLE, led_on);
+            char diag_text[NODE_APP_DIAG_TEXT_MAX];
+            while (node_app_take_diag_text(diag_text)) {
+                bsp_log("diag: %s", diag_text);
+            }
             door_view_t view;
             if (node_app_take_view(&view)) {
                 bsp_log("door: switch pressed=%u count=%u response_error=%u lost=%u", view.pressed,

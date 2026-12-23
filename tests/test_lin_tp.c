@@ -145,6 +145,16 @@ static void multi_frame_64_bytes(void)
     TEST_ASSERT_EQUAL_HEX8_ARRAY(long_msg, msg, 64);
 }
 
+static void new_request_frame_drops_queued_response(void)
+{
+    uint8_t answer[19] = {0};
+    const uint8_t req[8] = { 0x02, 0x03, 0x22, 0xF1, 0x95, 0xFF, 0xFF, 0xFF };
+    TEST_ASSERT_TRUE(lin_tp_send(&rx, 0x02, answer, 19));
+    TEST_ASSERT_TRUE(lin_tp_next_frame(&rx, frame));        /* FF of the old answer */
+    TEST_ASSERT_TRUE(lin_tp_on_frame(&rx, req, false));     /* a new request arrives */
+    TEST_ASSERT_FALSE(lin_tp_next_frame(&rx, frame));       /* old answer dropped */
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -157,5 +167,6 @@ int main(void)
     RUN_TEST(sf_length_zero_ignored);
     RUN_TEST(sf_length_7_ignored);
     RUN_TEST(multi_frame_64_bytes);
+    RUN_TEST(new_request_frame_drops_queued_response);
     return UNITY_END();
 }

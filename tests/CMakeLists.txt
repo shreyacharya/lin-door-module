@@ -31,3 +31,8 @@ add_unity_test(test_switch_node SOURCES ${CMAKE_SOURCE_DIR}/app/src/switch_node.
 add_unity_test(test_door_ctrl SOURCES ${CMAKE_SOURCE_DIR}/app/src/door_ctrl.c)
 add_unity_test(test_lin_power SOURCES ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_power.c)
 add_unity_test(test_lin_tp SOURCES ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_tp.c)
+add_unity_test(test_lin_diag SOURCES ${CMAKE_SOURCE_DIR}/app/src/lin_diag.c)
+add_unity_test(test_diag_client SOURCES
+    ${CMAKE_SOURCE_DIR}/app/src/diag_client.c
+    ${CMAKE_SOURCE_DIR}/app/src/lin_diag.c
+    ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_tp.c)

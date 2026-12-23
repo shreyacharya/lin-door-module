@@ -15,7 +15,7 @@
 #include "task.h"
 
 #define LIN_TASK_PRIORITY    5u
-#define LIN_TASK_STACK_WORDS 512u
+#define LIN_TASK_STACK_WORDS 1024u   /* app hooks run here: diagnostics buffers, snprintf */
 #define LIN_QUEUE_LENGTH     32u   /* > one whole frame of events */
 #define LIN_CYCLE_TICKS      1u
 
