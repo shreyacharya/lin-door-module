@@ -67,8 +67,7 @@ static void node_error(uint8_t id, lin_error_t err, void *arg)
     }
     taskENTER_CRITICAL();
     ctx.stats.errors[err]++;
-    ctx.stats.last_err_id = id;
-    ctx.stats.last_err = err;
+    ctx.stats.last_err_id_per_kind[err] = id;
     taskEXIT_CRITICAL();
     if (ctx.app->error != NULL) {
         ctx.app->error(id, err);

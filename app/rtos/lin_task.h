@@ -30,8 +30,7 @@ typedef struct {
     uint8_t  last_tx_id;
     uint8_t  last_tx[LIN_MAX_DATA + 1u];   /* data + checksum */
     uint8_t  last_tx_len;
-    uint8_t  last_err_id;
-    lin_error_t last_err;
+    uint8_t  last_err_id_per_kind[LIN_ERR_COUNT];   /* frame ID of the latest error of each kind */
 } lin_stats_t;
 
 /** Create the Lin task (priority 5). The commander starts the normal schedule. */

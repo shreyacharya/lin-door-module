@@ -21,6 +21,7 @@
 #define MONITOR_PERIOD_MS   1000u
 #define MONITOR_STACK_WORDS 512u
 #define MONITOR_PRIORITY    1u
+#define SUMMARY_EVERY       10u    /* monitor periods between two summary lines (10 s) */
 
 #define ECHO_PERIOD_MS    100u
 #define ECHO_STACK_WORDS  512u
@@ -46,10 +47,23 @@ static void log_bytes(const char *what, uint8_t id, const uint8_t *data, uint8_t
     bsp_log("%s 0x%02x%s", what, id, text);
 }
 
+static const char *const fault_names[] = { "none", "bad-checksum", "no-response" };
+
+static void log_summary(const lin_stats_t *s)
+{
+    bsp_log("lin: rx=%lu tx=%lu nores=%lu inc=%lu cks=%lu bit=%lu fe=%lu sync=%lu par=%lu",
+            (unsigned long)s->frames_rx, (unsigned long)s->frames_tx,
+            (unsigned long)s->errors[LIN_ERR_NO_RESPONSE], (unsigned long)s->errors[LIN_ERR_INCOMPLETE],
+            (unsigned long)s->errors[LIN_ERR_CHECKSUM], (unsigned long)s->errors[LIN_ERR_BIT],
+            (unsigned long)s->errors[LIN_ERR_FRAMING], (unsigned long)s->errors[LIN_ERR_SYNC],
+            (unsigned long)s->errors[LIN_ERR_PARITY]);
+}
+
 static void monitor_task(void *arg)
 {
     (void)arg;
     lin_stats_t prev = {0};
+    uint32_t periods = 0u;
     bool led_on = false;
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
@@ -62,6 +76,11 @@ static void monitor_task(void *arg)
                 bsp_log("door: switch pressed=%u count=%u response_error=%u lost=%u", view.pressed,
                         view.press_counter, view.response_error, view.responder_lost ? 1u : 0u);
             }
+        } else {
+            sw_fault_t fault;
+            if (node_app_take_fault(&fault)) {
+                bsp_log("switch: fault=%s", fault_names[fault]);
+            }
         }
         lin_stats_t now;
         lin_task_get_stats(&now);
@@ -71,13 +90,17 @@ static void monitor_task(void *arg)
         if (now.frames_tx != prev.frames_tx) {
             log_bytes("tx", now.last_tx_id, now.last_tx, now.last_tx_len);
         }
+        /* One line per error kind per second, with the count of the last second. */
         for (int e = 0; e < (int)LIN_ERR_COUNT; e++) {
             uint32_t delta = now.errors[e] - prev.errors[e];
             if (delta != 0u) {
-                bsp_log("err %s x%lu (last id 0x%02x)", error_names[e], (unsigned long)delta, now.last_err_id);
+                uint8_t id = now.last_err_id_per_kind[e];
+                bsp_log("err 0x%02x %s x%lu", id, error_names[e], (unsigned long)delta);
             }
         }
-        bsp_log("lin: rx=%lu tx=%lu", (unsigned long)now.frames_rx, (unsigned long)now.frames_tx);
+        if (++periods % SUMMARY_EVERY == 0u) {
+            log_summary(&now);
+        }
         prev = now;
     }
 }
