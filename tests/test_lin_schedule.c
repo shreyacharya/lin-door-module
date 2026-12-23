@@ -64,6 +64,38 @@ static const lin_frame_def_t *find(const lin_frame_def_t *t, uint8_t n, uint8_t 
     return NULL;
 }
 
+static const lin_slot_t diag_slots[] = { { 0x3C, 10 } };
+static const lin_slot_t once_slots[] = { { 0x3C, 10 } };
+
+static void switch_waits_for_slot_boundary(void)
+{
+    lin_sched_start(&sched, slots, slot_count, 1000);
+    TEST_ASSERT_EQUAL_INT16(0x10, lin_sched_tick(&sched, 1000));   /* frame in progress until 1010 */
+    lin_sched_switch(&sched, diag_slots, 1, true, 1003);
+    TEST_ASSERT_EQUAL_INT16(-1, lin_sched_tick(&sched, 1003));
+    TEST_ASSERT_EQUAL_INT16(-1, lin_sched_tick(&sched, 1009));
+    TEST_ASSERT_EQUAL_INT16(0x3C, lin_sched_tick(&sched, 1010));
+    TEST_ASSERT_EQUAL_INT16(0x3C, lin_sched_tick(&sched, 1020));
+}
+
+static void switch_from_stopped_starts_now(void)
+{
+    lin_sched_start(&sched, slots, slot_count, 1000);
+    lin_sched_stop(&sched);
+    lin_sched_switch(&sched, diag_slots, 1, true, 5000);
+    TEST_ASSERT_EQUAL_INT16(0x3C, lin_sched_tick(&sched, 5000));
+}
+
+static void one_shot_stops_after_last_slot(void)
+{
+    lin_sched_start(&sched, slots, slot_count, 1000);
+    TEST_ASSERT_EQUAL_INT16(0x10, lin_sched_tick(&sched, 1000));
+    lin_sched_switch(&sched, once_slots, 1, false, 1004);
+    TEST_ASSERT_EQUAL_INT16(0x3C, lin_sched_tick(&sched, 1010));
+    TEST_ASSERT_EQUAL_INT16(-1, lin_sched_tick(&sched, 1020));     /* no second go-to-sleep header */
+    TEST_ASSERT_FALSE(lin_sched_running(&sched));
+}
+
 static void check_frame(const lin_frame_def_t *t, uint8_t n, uint8_t id, uint8_t len, lin_dir_t dir)
 {
     const lin_frame_def_t *f = find(t, n, id);
@@ -108,5 +140,8 @@ int main(void)
     RUN_TEST(slots_across_u32_wrap);
     RUN_TEST(cluster_directions);
     RUN_TEST(diag_schedule_frames);
+    RUN_TEST(switch_waits_for_slot_boundary);
+    RUN_TEST(switch_from_stopped_starts_now);
+    RUN_TEST(one_shot_stops_after_last_slot);
     return UNITY_END();
 }

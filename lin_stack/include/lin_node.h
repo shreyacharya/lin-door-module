@@ -64,7 +64,9 @@ typedef struct {
 } lin_node_t;
 
 void lin_node_init(lin_node_t *n, const lin_frame_def_t *table, uint8_t count, const lin_node_io_t *io, uint32_t bitrate);
-void lin_node_on_break(lin_node_t *n, uint32_t now_us);
+/** A break always restarts header parsing. Returns true when it cut off our own
+ *  response: the caller must drop the bytes still queued for sending. */
+bool lin_node_on_break(lin_node_t *n, uint32_t now_us);
 void lin_node_on_byte(lin_node_t *n, uint8_t byte, bool framing_error, uint32_t now_us);
 /** Frame-max timeout; call at least every millisecond. */
 void lin_node_poll(lin_node_t *n, uint32_t now_us);

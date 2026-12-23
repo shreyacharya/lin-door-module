@@ -115,13 +115,13 @@ static void apply_diag_schedule(uint32_t now_ms)
     }
     app_ctx.diag_sched = wanted;
     if (wanted == DIAG_SCHED_REQUEST) {
-        lin_task_run_schedule(diag_request_schedule, 1u);
+        lin_task_run_schedule(diag_request_schedule, 1u, true);
     } else if (wanted == DIAG_SCHED_RESPONSE) {
-        lin_task_run_schedule(diag_response_schedule, 1u);
+        lin_task_run_schedule(diag_response_schedule, 1u, true);
     } else {
         uint8_t count;
         const lin_slot_t *slots = lin_cluster_normal_schedule(&count);
-        lin_task_run_schedule(slots, count);
+        lin_task_run_schedule(slots, count, true);
     }
 }
 
@@ -172,7 +172,7 @@ static void do_power_action(lin_power_action_t action)
     case LIN_PWR_ACT_RESUME_SCHEDULE: {
         uint8_t count;
         const lin_slot_t *slots = lin_cluster_normal_schedule(&count);
-        lin_task_run_schedule(slots, count);
+        lin_task_run_schedule(slots, count, true);
         app_ctx.diag_sched = DIAG_SCHED_NORMAL;
         break;
     }
@@ -236,7 +236,7 @@ static void door_button(uint32_t now_ms)
     if (awake() && !app_ctx.sleep_pending) {
         app_ctx.sleep_pending = true;
         app_ctx.sleep_sent = false;
-        lin_task_run_schedule(sleep_schedule, 1u);
+        lin_task_run_schedule(sleep_schedule, 1u, false);   /* one go-to-sleep header, then silence */
     } else if (lin_power_state(&app_ctx.power) == LIN_PWR_SLEEP) {
         do_power_action(lin_power_request_wakeup(&app_ctx.power, now_ms));
     }

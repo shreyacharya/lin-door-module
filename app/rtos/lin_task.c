@@ -101,7 +101,9 @@ static void handle_event(const bsp_lin_event_t *ev)
         ctx.app->activity(bsp_millis());
     }
     if (ev->kind == BSP_LIN_EV_BREAK) {
-        lin_node_on_break(&ctx.node, ev->time_us);
+        if (lin_node_on_break(&ctx.node, ev->time_us)) {
+            bsp_lin_abort_tx();   /* a new frame started: never finish our old response on top of it */
+        }
     } else {
         lin_node_on_byte(&ctx.node, ev->byte, ev->framing_error, ev->time_us);
     }
@@ -128,7 +130,7 @@ static void lin_task(void *arg)
         if (ctx.app->tick != NULL) {
             ctx.app->tick(now_ms);
         }
-        if (ctx.commander) {
+        if (ctx.commander && lin_node_idle(&ctx.node)) {   /* never break into a frame in progress */
             int16_t id = lin_sched_tick(&ctx.schedule, now_ms);
             if (id >= 0) {
                 bsp_lin_send_header(lin_pid((uint8_t)id));
@@ -160,9 +162,9 @@ void lin_task_get_stats(lin_stats_t *out)
     taskEXIT_CRITICAL();
 }
 
-void lin_task_run_schedule(const lin_slot_t *slots, uint8_t count)
+void lin_task_run_schedule(const lin_slot_t *slots, uint8_t count, bool repeat)
 {
-    lin_sched_start(&ctx.schedule, slots, count, bsp_millis());
+    lin_sched_switch(&ctx.schedule, slots, count, repeat, bsp_millis());
 }
 
 void lin_task_stop_schedule(void)
