@@ -1,6 +1,6 @@
 /**
  * @file board.h
- * @brief Fastbit pro board (STM32H753IIT6), from Fastbit-pro-board.pdf. Change only this file.
+ * @brief Custom board (STM32H753IIT6), pins from its schematic. Change only this file.
 
  * Copied from limp-home-ecu (see docs/ORIGIN.md); LIN pins are added with the LIN driver.
  */
