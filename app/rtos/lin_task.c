@@ -78,10 +78,16 @@ static void node_error(uint8_t id, lin_error_t err, void *arg)
 static void node_send(const uint8_t *bytes, uint8_t len, void *arg)
 {
     (void)arg;
+    uint8_t id = ctx.node.frame != NULL ? ctx.node.frame->id : LIN_ID_UNKNOWN;
+    if (ctx.app->corrupt_checksum != NULL && ctx.app->corrupt_checksum(id)) {
+        /* bytes is the node's own response buffer, which is also its echo reference:
+         * corrupting it there keeps the echo check consistent. */
+        ctx.node.buf[len - 1u] = (uint8_t)~ctx.node.buf[len - 1u];
+    }
     bsp_lin_send(bytes, len);
     taskENTER_CRITICAL();
     ctx.stats.frames_tx++;
-    ctx.stats.last_tx_id = ctx.node.frame != NULL ? ctx.node.frame->id : LIN_ID_UNKNOWN;
+    ctx.stats.last_tx_id = id;
     memcpy(ctx.stats.last_tx, bytes, len);
     ctx.stats.last_tx_len = len;
     taskEXIT_CRITICAL();

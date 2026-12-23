@@ -27,3 +27,5 @@ add_unity_test(test_lin_node SOURCES
 add_unity_test(test_lin_schedule SOURCES
     ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_schedule.c
     ${CMAKE_SOURCE_DIR}/app/src/lin_cluster.c)
+add_unity_test(test_switch_node SOURCES ${CMAKE_SOURCE_DIR}/app/src/switch_node.c)
+add_unity_test(test_door_ctrl SOURCES ${CMAKE_SOURCE_DIR}/app/src/door_ctrl.c)

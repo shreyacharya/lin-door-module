@@ -2,8 +2,9 @@
  * @file tasks.c
  * @brief RTOS tasks (static allocation).
  *
- * Lin (prio 5): the LIN node, see lin_task.c. Monitor (prio 1): logs its statistics
- * once per second and toggles the purple LED.
+ * Lin (prio 5): the LIN node and this board's application (node_app.c).
+ * Monitor (prio 1): logs statistics once per second; on the commander it also toggles
+ * the purple LED (on the responder both LEDs belong to the ambient light).
  * Built with -DLIN_ECHO_DEMO=ON, the Echo task (prio 2) sends one frame every 100 ms and
  * logs every event the UART reports: with 12 V on J10 the transceiver echoes it all back.
  */
@@ -11,6 +12,7 @@
 #include "bsp_lin.h"
 #include "lin_cluster.h"
 #include "lin_task.h"
+#include "node_app.h"
 #include "lin_types.h"
 #include "FreeRTOS.h"
 #include "task.h"
@@ -24,26 +26,6 @@
 #define ECHO_STACK_WORDS  512u
 #define ECHO_PRIORITY     2u
 #define ECHO_RING_SIZE    32u   /* events of one frame: break + 7 bytes, with room to spare */
-
-/* ---- Stage 3 application: fixed LIGHT_CMD, SWITCH_STATUS with a rolling counter ---- */
-static uint8_t rolling_counter;
-
-static bool basic_fill(uint8_t id, uint8_t data[LIN_MAX_DATA])
-{
-    if (id == LIN_ID_LIGHT_CMD) {
-        data[0] = 0x03u;   /* mode: follow switch */
-        data[1] = 0x01u;
-        return true;
-    }
-    if (id == LIN_ID_SWITCH_STATUS) {
-        data[0] = bsp_button_pressed() ? 1u : 0u;
-        data[3] = rolling_counter++;
-        return true;
-    }
-    return false;   /* diagnostics come later */
-}
-
-static const lin_app_t basic_app = { basic_fill, NULL, NULL, NULL };
 
 /* ---- monitor: one summary per second ---- */
 static const char *const error_names[LIN_ERR_COUNT] = {
@@ -72,8 +54,15 @@ static void monitor_task(void *arg)
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(MONITOR_PERIOD_MS));
-        led_on = !led_on;
-        bsp_led_set(BSP_LED_PURPLE, led_on);
+        if (LIN_ROLE_COMMANDER) {
+            led_on = !led_on;
+            bsp_led_set(BSP_LED_PURPLE, led_on);
+            door_view_t view;
+            if (node_app_take_view(&view)) {
+                bsp_log("door: switch pressed=%u count=%u response_error=%u lost=%u", view.pressed,
+                        view.press_counter, view.response_error, view.responder_lost ? 1u : 0u);
+            }
+        }
         lin_stats_t now;
         lin_task_get_stats(&now);
         if (now.frames_rx != prev.frames_rx) {
@@ -136,7 +125,7 @@ void tasks_start(void)
         static StackType_t  echo_stack[ECHO_STACK_WORDS];
         (void)xTaskCreateStatic(echo_task, "echo", ECHO_STACK_WORDS, NULL, ECHO_PRIORITY, echo_stack, &echo_tcb);
     } else {
-        lin_task_start(LIN_ROLE_COMMANDER != 0, &basic_app);
+        lin_task_start(LIN_ROLE_COMMANDER != 0, node_app(LIN_ROLE_COMMANDER != 0));
         static StaticTask_t monitor_tcb;
         static StackType_t  monitor_stack[MONITOR_STACK_WORDS];
         (void)xTaskCreateStatic(monitor_task, "monitor", MONITOR_STACK_WORDS, NULL, MONITOR_PRIORITY, monitor_stack,
