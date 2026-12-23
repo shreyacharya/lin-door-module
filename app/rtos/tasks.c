@@ -2,38 +2,94 @@
  * @file tasks.c
  * @brief RTOS tasks (static allocation).
  *
- * Alive (prio 1): purple LED + log line every second, proves the board runs.
+ * Lin (prio 5): the LIN node, see lin_task.c. Monitor (prio 1): logs its statistics
+ * once per second and toggles the purple LED.
  * Built with -DLIN_ECHO_DEMO=ON, the Echo task (prio 2) sends one frame every 100 ms and
  * logs every event the UART reports: with 12 V on J10 the transceiver echoes it all back.
  */
 #include "bsp.h"
 #include "bsp_lin.h"
+#include "lin_cluster.h"
+#include "lin_task.h"
 #include "lin_types.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "tasks.h"
 
-#define ALIVE_PERIOD_MS   1000u
-#define ALIVE_STACK_WORDS 256u
-#define ALIVE_PRIORITY    1u
+#define MONITOR_PERIOD_MS   1000u
+#define MONITOR_STACK_WORDS 512u
+#define MONITOR_PRIORITY    1u
 
 #define ECHO_PERIOD_MS    100u
 #define ECHO_STACK_WORDS  512u
 #define ECHO_PRIORITY     2u
 #define ECHO_RING_SIZE    32u   /* events of one frame: break + 7 bytes, with room to spare */
 
-static void alive_task(void *arg)
+/* ---- Stage 3 application: fixed LIGHT_CMD, SWITCH_STATUS with a rolling counter ---- */
+static uint8_t rolling_counter;
+
+static bool basic_fill(uint8_t id, uint8_t data[LIN_MAX_DATA])
+{
+    if (id == LIN_ID_LIGHT_CMD) {
+        data[0] = 0x03u;   /* mode: follow switch */
+        data[1] = 0x01u;
+        return true;
+    }
+    if (id == LIN_ID_SWITCH_STATUS) {
+        data[0] = bsp_button_pressed() ? 1u : 0u;
+        data[3] = rolling_counter++;
+        return true;
+    }
+    return false;   /* diagnostics come later */
+}
+
+static const lin_app_t basic_app = { basic_fill, NULL, NULL, NULL };
+
+/* ---- monitor: one summary per second ---- */
+static const char *const error_names[LIN_ERR_COUNT] = {
+    "no-response", "incomplete", "checksum", "bit", "framing", "sync", "parity"
+};
+
+static void log_bytes(const char *what, uint8_t id, const uint8_t *data, uint8_t len)
+{
+    char text[3u * (LIN_MAX_DATA + 1u) + 1u];
+    size_t pos = 0u;
+    for (uint8_t i = 0u; i < len && i <= LIN_MAX_DATA; i++) {
+        static const char hex[] = "0123456789abcdef";
+        text[pos++] = ' ';
+        text[pos++] = hex[data[i] >> 4];
+        text[pos++] = hex[data[i] & 0x0Fu];
+    }
+    text[pos] = '\0';
+    bsp_log("%s 0x%02x%s", what, id, text);
+}
+
+static void monitor_task(void *arg)
 {
     (void)arg;
-    uint32_t count = 0u;
+    lin_stats_t prev = {0};
     bool led_on = false;
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
-        vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(ALIVE_PERIOD_MS));
+        vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(MONITOR_PERIOD_MS));
         led_on = !led_on;
         bsp_led_set(BSP_LED_PURPLE, led_on);
-        count++;
-        bsp_log("alive %lu", (unsigned long)count);
+        lin_stats_t now;
+        lin_task_get_stats(&now);
+        if (now.frames_rx != prev.frames_rx) {
+            log_bytes("rx", now.last_rx_id, now.last_rx, now.last_rx_len);
+        }
+        if (now.frames_tx != prev.frames_tx) {
+            log_bytes("tx", now.last_tx_id, now.last_tx, now.last_tx_len);
+        }
+        for (int e = 0; e < (int)LIN_ERR_COUNT; e++) {
+            uint32_t delta = now.errors[e] - prev.errors[e];
+            if (delta != 0u) {
+                bsp_log("err %s x%lu (last id 0x%02x)", error_names[e], (unsigned long)delta, now.last_err_id);
+            }
+        }
+        bsp_log("lin: rx=%lu tx=%lu", (unsigned long)now.frames_rx, (unsigned long)now.frames_tx);
+        prev = now;
     }
 }
 
@@ -75,13 +131,16 @@ static void echo_task(void *arg)
 
 void tasks_start(void)
 {
-    static StaticTask_t alive_tcb;
-    static StackType_t  alive_stack[ALIVE_STACK_WORDS];
-    (void)xTaskCreateStatic(alive_task, "alive", ALIVE_STACK_WORDS, NULL, ALIVE_PRIORITY, alive_stack, &alive_tcb);
     if (LIN_ECHO_DEMO) {
         static StaticTask_t echo_tcb;
         static StackType_t  echo_stack[ECHO_STACK_WORDS];
         (void)xTaskCreateStatic(echo_task, "echo", ECHO_STACK_WORDS, NULL, ECHO_PRIORITY, echo_stack, &echo_tcb);
+    } else {
+        lin_task_start(LIN_ROLE_COMMANDER != 0, &basic_app);
+        static StaticTask_t monitor_tcb;
+        static StackType_t  monitor_stack[MONITOR_STACK_WORDS];
+        (void)xTaskCreateStatic(monitor_task, "monitor", MONITOR_STACK_WORDS, NULL, MONITOR_PRIORITY, monitor_stack,
+                                &monitor_tcb);
     }
     vTaskStartScheduler();
     for (;;) {

@@ -24,3 +24,6 @@ add_unity_test(test_lin_node SOURCES
     ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_pid.c
     ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_checksum.c
     ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_timing.c)
+add_unity_test(test_lin_schedule SOURCES
+    ${CMAKE_SOURCE_DIR}/lin_stack/src/lin_schedule.c
+    ${CMAKE_SOURCE_DIR}/app/src/lin_cluster.c)
