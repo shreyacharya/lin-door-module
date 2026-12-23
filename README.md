@@ -67,7 +67,7 @@ Flash `build/fw/firmware/lin-door-module-commander.elf` to board 1 and
 
 ## Known limitations
 
-- **The transceiver cannot sleep:** TLIN1029 EN is tied high through R93 (0 Ω), so "sleep"
+- **The transceiver cannot sleep:** TLIN1029 EN is pulled high through R95 (10 kΩ), so "sleep"
   stops the schedule and the LEDs but the node still draws its normal current.
 - **One responder:** the cluster has a single responder (NAD 0x02); the code supports more,
   but they are not tested.
