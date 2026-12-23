@@ -13,7 +13,7 @@ window switch must still wake the car. LIN builds this in.
 
 Here, "sleep" means: LEDs off, no schedule, the UART still listening. In a real ECU the
 transceiver would also be switched to sleep mode, cutting the node's current to a few µA.
-**This board cannot do that:** the TLIN1029's EN pin is tied high (R93), so the
+**This board cannot do that:** the TLIN1029's EN pin is pulled high (R95), so the
 transceiver always stays awake. The protocol behaviour is the same, which is what this
 stage is about.
 
